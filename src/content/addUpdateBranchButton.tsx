@@ -26,6 +26,22 @@ const POLL_TIMEOUT_MS = 90000;
 
 let abortController: AbortController | null = null;
 
+type UpdateButtonEntry = {
+  root: Root;
+  rootSpanEl: HTMLSpanElement;
+  prRow: Element;
+};
+const updateButtonEntries = new Set<UpdateButtonEntry>();
+
+function removeAllUpdateBranchButtons() {
+  for (const { root, rootSpanEl, prRow } of updateButtonEntries) {
+    root.unmount();
+    rootSpanEl.remove();
+    prRow.classList.remove(UPDATE_BRANCH_BUTTON_CLASS);
+  }
+  updateButtonEntries.clear();
+}
+
 export async function addUpdateBranchButton(
   octokit: OctokitWithCache,
   instanceConfig: InstanceConfig,
@@ -89,7 +105,8 @@ function renderPerPrButtons(
     } else if (analysis.status === "behind" && analysis.mergeBaseSha) {
       const { root, rootSpanEl } =
         createReactRoot(prRow, UPDATE_BRANCH_BUTTON_CLASS) || {};
-      if (!root) continue;
+      if (!root || !rootSpanEl) continue;
+      updateButtonEntries.add({ root, rootSpanEl, prRow });
 
       root.render(
         <React.StrictMode>
@@ -301,6 +318,7 @@ async function executeBatchUpdate(
 
   root.unmount();
   containerEl.remove();
+  removeAllUpdateBranchButtons();
 
   try {
     Spinner.showSpinner(SPINNER_PARENT);
@@ -412,6 +430,9 @@ export async function removeAndReaddUpdateBranchButton(
   rootSpanEl?.remove();
 
   prRow.classList.remove(UPDATE_BRANCH_BUTTON_CLASS);
+  for (const entry of updateButtonEntries) {
+    if (entry.root === root) updateButtonEntries.delete(entry);
+  }
 
   try {
     Spinner.showSpinner(SPINNER_PARENT);
