@@ -19,12 +19,19 @@ export const PrFiles: React.FC<Props> = ({ prFiles }) => {
     setTimeout(() => isOpenSet(false));
   }, []);
 
-  const openPopup = useCallback(() => {
+  const togglePopup = useCallback((event: React.MouseEvent<HTMLElement>) => {
+    // Portal content bubbles through the React tree, ignore clicks inside the popup
+    if (
+      !(event.target instanceof Node) ||
+      !event.currentTarget.contains(event.target)
+    ) {
+      return;
+    }
     if (triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       setPosition({ top: rect.bottom, left: rect.left });
     }
-    isOpenSet(true);
+    isOpenSet((open) => !open);
   }, []);
 
   if (!prFiles) return;
@@ -33,7 +40,7 @@ export const PrFiles: React.FC<Props> = ({ prFiles }) => {
     <span
       ref={triggerRef}
       className={styles.fileTooltipIcon}
-      onClick={openPopup}
+      onClick={togglePopup}
     >
       🗂️
       {isOpen &&

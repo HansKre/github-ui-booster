@@ -83,7 +83,7 @@ function renderPerPrButtons(
 
       root.render(
         <React.StrictMode>
-          <ConflictsHint />
+          <ConflictsHint pr={analysis.pr} />
         </React.StrictMode>,
       );
     } else if (analysis.status === "behind" && analysis.mergeBaseSha) {

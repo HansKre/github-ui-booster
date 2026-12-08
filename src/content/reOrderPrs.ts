@@ -27,7 +27,24 @@ export async function reOrderPrs(
 
     const prRowNodes = [...getPrRows()];
 
-    prs.forEach((currentPr) => {
+    // Process bases before their children (shallow stacks first), otherwise
+    // moving a base later detaches the already-moved children from it.
+    const getDepth = (pr: (typeof prs)[number]): number => {
+      let depth = 0;
+      let current: (typeof prs)[number] | undefined = pr;
+      const seen = new Set<number>();
+      while (current && current.base.ref !== default_branch) {
+        if (seen.has(current.number)) break;
+        seen.add(current.number);
+        const baseRef: string = current.base.ref;
+        current = prs.find((p) => p.head.ref === baseRef);
+        depth++;
+      }
+      return depth;
+    };
+    const sortedPrs = [...prs].sort((a, b) => getDepth(a) - getDepth(b));
+
+    sortedPrs.forEach((currentPr) => {
       if (currentPr.base.ref === default_branch) return;
 
       const rowCurrentPr = prRowNodes.find(
@@ -43,8 +60,7 @@ export async function reOrderPrs(
       );
       if (!rowBasePr) return;
 
-      rowCurrentPr.style.borderLeft =
-        "1.5rem solid var(--bgColor-muted, var(--color-canvas-subtle))";
+      rowCurrentPr.style.borderLeft = `${1.5 * getDepth(currentPr)}rem solid var(--bgColor-muted, var(--color-canvas-subtle))`;
       rowCurrentPr.style.borderBottomLeftRadius = "0";
 
       // New UI: li rows have display:grid — appending inside breaks layout.
