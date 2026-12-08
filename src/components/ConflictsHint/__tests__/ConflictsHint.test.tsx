@@ -1,30 +1,42 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ConflictsHint } from "../ConflictsHint";
+import { fetchConflictingFiles } from "../../../content/utils/fetchConflictingFiles";
+
+jest.mock("../../../content/utils/fetchConflictingFiles");
+
+const mockFetch = jest.mocked(fetchConflictingFiles);
+
+const renderHint = () => render(<ConflictsHint pr={{} as never} />);
 
 describe("ConflictsHint", () => {
+  beforeEach(() => {
+    mockFetch.mockResolvedValue(["src/a.ts", "src/b.ts"]);
+  });
+
   test("renders the alert icon", () => {
-    const { container } = render(<ConflictsHint />);
-
-    const icon = container.querySelector("svg");
-    expect(icon).toBeInTheDocument();
+    const { container } = renderHint();
+    expect(
+      container.querySelector("svg.completeness-indicator-problem"),
+    ).toBeInTheDocument();
   });
 
-  test("renders the wrapper span", () => {
-    const { container } = render(<ConflictsHint />);
+  test("toggles popup with conflicting files", async () => {
+    renderHint();
+    const trigger = screen.getByTestId("ConflictsHint");
 
-    const span = container.querySelector("span");
-    expect(span).toBeInTheDocument();
+    fireEvent.click(trigger);
+    expect(await screen.findByText("src/a.ts")).toBeInTheDocument();
+    expect(screen.getByText("src/b.ts")).toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    expect(screen.queryByTestId("ConflictsHintPopup")).not.toBeInTheDocument();
   });
 
-  test("applies the correct CSS class to icon", () => {
-    const { container } = render(<ConflictsHint />);
-
-    const icon = container.querySelector("svg.completeness-indicator-problem");
-    expect(icon).toBeInTheDocument();
-  });
-
-  test("renders without crashing", () => {
-    expect(() => render(<ConflictsHint />)).not.toThrow();
+  test("clicking inside popup does not close it", async () => {
+    renderHint();
+    fireEvent.click(screen.getByTestId("ConflictsHint"));
+    fireEvent.click(await screen.findByText("src/a.ts"));
+    expect(screen.getByTestId("ConflictsHintPopup")).toBeInTheDocument();
   });
 });

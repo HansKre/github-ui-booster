@@ -7,3 +7,43 @@
     transform: translate(0.3px, -1px);
   }
 }
+
+.trigger {
+  cursor: pointer;
+}
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 3rem 1rem 1rem;
+  border-radius: 12px;
+  max-height: 80vh;
+  max-width: 80vw;
+  overflow: auto;
+  white-space: nowrap;
+  cursor: text;
+  color: var(--fgColor-default, var(--color-fg-default, #e6edf3));
+  background-color: var(
+    --overlay-bgColor,
+    var(--color-canvas-overlay, #161b22)
+  );
+  border: solid 1px
+    var(
+      --borderColor-muted,
+      var(--color-border-subtle, rgba(240, 246, 252, 0.1))
+    );
+  box-shadow: var(
+    --shadow-floating-small,
+    var(
+      --color-overlay-shadow,
+      0 0 0 1px #30363d,
+      0 16px 32px rgba(1, 4, 9, 0.85)
+    )
+  );
+}
+
+.list {
+  margin: 0;
+  padding-left: 1rem;
+}
